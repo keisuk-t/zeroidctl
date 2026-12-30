@@ -1,4 +1,4 @@
-module github.com/keisuk-t/zeroidctl
+module github.com/keisuk-t/zeroidctl/rca/go
 
 go 1.27.0
 
