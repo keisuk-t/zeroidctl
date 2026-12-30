@@ -49,7 +49,7 @@ async function run() {
   const trusted = path ? await loadRoutes(path, config) : undefined;
   // OpenSSL may prefix the first PEM block with PKCS#12 bag attributes.
   const contents = await readFile(keyPath, "utf8");
-  const pem = contents.match(/^-----BEGIN PRIVATE KEY-----[\s\S]*?^-----END PRIVATE KEY-----/m)?.[0];
+  const pem = contents.trimStart().match(/^-----BEGIN PRIVATE KEY-----[\s\S]*?^-----END PRIVATE KEY-----/m)?.[0];
   if (!pem || createPrivateKey(pem).asymmetricKeyDetails?.namedCurve !== "prime256v1") {
     throw new CliError("expected PKCS#8 P-256 actor key");
   }
