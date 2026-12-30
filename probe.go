@@ -110,6 +110,7 @@ func (a *admission) call(id string, child jwt.Token, target string) (*probeResul
 		result.Tool = "pods_list_in_namespace"
 		result.Namespace = a.binding.Namespace
 		args["namespace"] = result.Namespace
+		args["limit"] = 1
 	case a.grafana:
 		scope, path = "grafana:read", a.binding.GrafanaTokenFile
 		result.Tool = "search_folders"

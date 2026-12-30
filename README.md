@@ -74,7 +74,7 @@ ZeroID の接続先が issuer と異なる場合は `-server` で指定します
 
 - `server` は ZeroID 接続先（末尾スラッシュなし）、`issuer` はトークンの発行者です。両 MCP の URI は実際の Streamable HTTP 接続先と一致させます。
 - `requester` は親の `sub`、`clientId` は親の `client_id` です。両方に一致する行が 1 件あり、ServiceAccount の namespace が一致する場合だけ処理します。
-- Kubernetes API 宛ての短命な ServiceAccount トークンを Bearer として渡し、固定の namespace で `pods_list_in_namespace` を実行します。ZeroID 宛ての JWT は標準入力で別途渡します。
+- Kubernetes API 宛ての短命な ServiceAccount トークンを Bearer として渡し、固定の namespace で `pods_list_in_namespace` を `limit=1` で実行します。ZeroID 宛ての JWT は標準入力で別途渡します。
 - Grafana の対象組織に所属する参照用 ServiceAccount のトークンと `orgId` をそれぞれ `X-Grafana-Service-Account-Token` と `X-Grafana-Org-Id` に設定し、`search_folders` を実行します。
 
 API 用トークンは各ファイルに 1 個ずつ用意してください。更新は呼び出し側で行います。成功時は出力に `probe`（依頼 ID、ツール名、namespace または組織 ID）が加わります。ツールの応答本文は破棄します。受付記録は終了時に消えるため、複数プロセスにまたがる依頼管理には別途永続化が必要です。
