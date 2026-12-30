@@ -54,21 +54,43 @@ func readConfig() (configFile, error) {
 	return cfg, nil
 }
 
+// configTarget follows file symlinks even before the first save, when
+// EvalSymlinks cannot resolve the missing destination.
+func configTarget(path string) (string, error) {
+	for links := 0; ; links++ {
+		info, err := os.Lstat(path)
+		if errors.Is(err, os.ErrNotExist) {
+			return path, nil
+		}
+		if err != nil {
+			return "", err
+		}
+		if info.Mode()&os.ModeSymlink == 0 {
+			return path, nil
+		}
+		if links >= 40 {
+			return "", fmt.Errorf("too many symbolic links in config path")
+		}
+		target, err := os.Readlink(path)
+		if err != nil {
+			return "", err
+		}
+		if !filepath.IsAbs(target) {
+			dir, _ := filepath.Split(path)
+			target = dir + target
+		}
+		path = target
+	}
+}
+
 func writeConfig(cfg configFile) error {
 	path, err := configPath()
 	if err != nil {
 		return err
 	}
-	// Rename must replace the same file readConfig followed, not its symlink.
-	info, err := os.Lstat(path)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
+	path, err = configTarget(path)
+	if err != nil {
 		return err
-	}
-	if info != nil && info.Mode()&os.ModeSymlink != 0 {
-		path, err = filepath.EvalSymlinks(path)
-		if err != nil {
-			return err
-		}
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err

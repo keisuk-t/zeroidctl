@@ -174,6 +174,13 @@ func TestWriteConfigThroughSymlink(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("ZEROIDCTL_CONFIG", link)
+	if err := writeConfig(configFile{ActiveProfile: "first"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(target); err != nil {
+		t.Fatal(err)
+	}
+	// The link remains in place while its destination is absent.
 	if err := writeConfig(configFile{ActiveProfile: "prod"}); err != nil {
 		t.Fatal(err)
 	}
