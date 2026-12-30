@@ -47,9 +47,10 @@ async function stdinToken() {
 async function run() {
   const { config, keyPath, probe: path } = options();
   const trusted = path ? await loadRoutes(path, config) : undefined;
-  const pem = await readFile(keyPath, "utf8");
-  if (!pem.trimStart().startsWith("-----BEGIN PRIVATE KEY-----") ||
-      createPrivateKey(pem).asymmetricKeyDetails?.namedCurve !== "prime256v1") {
+  // OpenSSL may prefix the first PEM block with PKCS#12 bag attributes.
+  const contents = await readFile(keyPath, "utf8");
+  const pem = contents.match(/^-----BEGIN PRIVATE KEY-----[\s\S]*?^-----END PRIVATE KEY-----/m)?.[0];
+  if (!pem || createPrivateKey(pem).asymmetricKeyDetails?.namedCurve !== "prime256v1") {
     throw new CliError("expected PKCS#8 P-256 actor key");
   }
   const delegation = new Delegation(config, pem);
