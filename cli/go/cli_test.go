@@ -105,6 +105,7 @@ func TestCLI(t *testing.T) {
 		if os.SameFile(original, info) {
 			t.Error("config overwritten in place")
 		}
+		run(t, false, "config", "set", "p", "--server", "invalid")
 		checkJSON(t, `"new"`, "api", "GET", "/echo")
 		checkJSON(t, `""`, "api", "GET", "/echo", "--server", srv.URL+"/other")
 		run(t, true, "config", "set", "p", "--server", srv.URL+"/other")

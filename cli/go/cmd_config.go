@@ -29,7 +29,11 @@ var configSetCmd = &cobra.Command{
 		p := cfg.Profiles[args[0]]
 		if changed(cmd, "server") {
 			server := flagValue(cmd, "server")
-			if strings.TrimRight(server, "/") != strings.TrimRight(p.Server, "/") {
+			endpoint := strings.TrimRight(server, "/")
+			if !validEndpoint(endpoint) {
+				return fmt.Errorf("invalid --server: expected HTTPS (HTTP allowed on loopback)")
+			}
+			if endpoint != strings.TrimRight(p.Server, "/") {
 				p.Headers = nil
 			}
 			p.Server = server
