@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -29,6 +30,10 @@ func TestZeroidctlRCA(t *testing.T) {
 	}, tenant.headers)
 	require.Equal(t, 201, status)
 	resources := []string{"https://k8s.example/mcp", "https://grafana.example/mcp"}
+	probeDir := os.Getenv("ZEROIDCTL_PROBE_DIR")
+	if probeDir != "" {
+		resources = []string{"http://127.0.0.1:18081/mcp", "http://127.0.0.1:18082/mcp"}
+	}
 	scopes := []string{"kubernetes:read", "grafana:read"}
 	register := func(name, grant, publicKey string) (string, string) {
 		policy := createRichCredentialPolicy(t, map[string]any{
@@ -57,11 +62,22 @@ func TestZeroidctlRCA(t *testing.T) {
 	_, actor := register("rca-agent", "token_exchange", ecPublicKeyPEM(t, key))
 	der, err := x509.MarshalPKCS8PrivateKey(key)
 	require.NoError(t, err)
-	for _, ns := range []string{"team-a", "team-b"} {
+	var bindings []map[string]any
+	probePath := filepath.Join(t.TempDir(), "routes.json")
+	for index, ns := range []string{"team-a", "team-b"} {
 		id, requester := register(ns, "client_credentials", "")
 		subject := "system:serviceaccount:" + ns + ":requester"
 		code, _ := f.bind(t, tenant, row["id"].(string), subject, id, false)
 		require.Equal(t, 201, code)
+		orgID := index + 2
+		bindings = append(bindings, map[string]any{
+			"requester":           requester,
+			"clientId":            f.idp.K8sIssuer() + "#" + subject,
+			"namespace":           ns,
+			"orgId":               orgID,
+			"kubernetesTokenFile": filepath.Join(probeDir, ns+".k8s"),
+			"grafanaTokenFile":    filepath.Join(probeDir, ns+".grafana"),
+		})
 		t.Run(ns, func(t *testing.T) {
 			t.Parallel()
 			assertion := f.mint(t, mockidp.ProfileK8sServiceAccount, map[string]any{"sub": subject, "aud": federationIssuer, "jti": uid("jti")})
@@ -73,6 +89,9 @@ func TestZeroidctlRCA(t *testing.T) {
 				require.NoError(t, writer.Close())
 				cmd := exec.Command(os.Getenv("ZEROIDCTL"), "-server", f.http.URL, "-issuer", federationIssuer,
 					"-actor", actor, "-actor-key", "/dev/fd/3", "-kubernetes", resources[0], "-grafana", resources[1])
+				if probeDir != "" {
+					cmd.Args = append(cmd.Args, "-probe", probePath)
+				}
 				cmd.ExtraFiles = []*os.File{reader}
 				cmd.Stdin = strings.NewReader(assertion)
 				output, err := cmd.CombinedOutput()
@@ -81,7 +100,13 @@ func TestZeroidctlRCA(t *testing.T) {
 			}
 			output, err := run()
 			require.NoError(t, err, string(output))
-			var tokens []struct{ Requester, Actor, Audience, Scope, ExpiresAt string }
+			var tokens []struct {
+				Requester, Actor, Audience, Scope, ExpiresAt string
+				Probe                                        struct {
+					RequestID, Namespace, Tool string
+					OrgID                      int
+				}
+			}
 			require.NoError(t, json.Unmarshal(output, &tokens))
 			require.Len(t, tokens, 2)
 			for i, token := range tokens {
@@ -91,10 +116,27 @@ func TestZeroidctlRCA(t *testing.T) {
 				require.Equal(t, scopes[i], token.Scope)
 				require.NotEmpty(t, token.ExpiresAt)
 			}
+			if probeDir != "" {
+				pods, folders := tokens[0].Probe, tokens[1].Probe
+				require.NotEmpty(t, pods.RequestID)
+				require.Equal(t, pods.RequestID, folders.RequestID)
+				require.Equal(t, "pods_list_in_namespace", pods.Tool)
+				require.Equal(t, ns, pods.Namespace)
+				require.Equal(t, "search_folders", folders.Tool)
+				require.Equal(t, orgID, folders.OrgID)
+			}
 			t.Logf("%s: %s", subject, output)
 			replay, err := run()
 			require.Error(t, err)
 			require.Contains(t, string(replay), "401")
 		})
+	}
+	if probeDir != "" {
+		data, err := json.Marshal(map[string]any{
+			"server": f.http.URL, "issuer": federationIssuer, "actor": actor,
+			"kubernetes": resources[0], "grafana": resources[1], "bindings": bindings,
+		})
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(probePath, data, 0600))
 	}
 }
