@@ -25,15 +25,16 @@ import (
 )
 
 type config struct {
-	server, issuer, actor, keyPath, kubernetes, grafana string
+	server, issuer, actor, keyPath, kubernetes, grafana, probePath string
 }
 
 type summary struct {
-	Requester string    `json:"requester"`
-	Actor     string    `json:"actor"`
-	Audience  string    `json:"audience"`
-	Scope     string    `json:"scope"`
-	ExpiresAt time.Time `json:"expiresAt"`
+	Probe     *probeResult `json:"probe,omitempty"`
+	Requester string       `json:"requester"`
+	Actor     string       `json:"actor"`
+	Audience  string       `json:"audience"`
+	Scope     string       `json:"scope"`
+	ExpiresAt time.Time    `json:"expiresAt"`
 }
 
 func main() {
@@ -44,6 +45,7 @@ func main() {
 	flag.StringVar(&c.keyPath, "actor-key", "", "RCA agent P-256 PKCS#8 PEM file")
 	flag.StringVar(&c.kubernetes, "kubernetes", "", "Kubernetes MCP resource URI")
 	flag.StringVar(&c.grafana, "grafana", "", "Grafana MCP resource URI")
+	flag.StringVar(&c.probePath, "probe", "", "trusted JSON routes for live read-only MCP checks")
 	flag.Parse()
 	if c.server == "" {
 		c.server = c.issuer
@@ -127,13 +129,26 @@ func (c config) issue(keys jwk.Set, form url.Values) (string, jwt.Token, error) 
 	return body.AccessToken, token, nil
 }
 
-func (c config) run() ([]summary, error) {
-	endpoint, err := url.Parse(c.server)
+func validEndpoint(address string) bool {
+	endpoint, err := url.Parse(address)
 	if err != nil || endpoint.Hostname() == "" || endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" ||
 		!(endpoint.Scheme == "https" || (endpoint.Scheme == "http" && slices.Contains([]string{"127.0.0.1", "::1"}, endpoint.Hostname()))) {
+		return false
+	}
+	return true
+}
+
+func (c config) run() ([]summary, error) {
+	if !validEndpoint(c.server) {
 		return nil, errors.New("expected HTTPS server URL (HTTP allowed on loopback)")
 	}
 	c.server = strings.TrimRight(c.server, "/")
+	var trusted routes
+	if c.probePath != "" {
+		if err := trusted.load(c); err != nil {
+			return nil, err
+		}
+	}
 	key, err := readKey(c.keyPath)
 	if err != nil {
 		return nil, err
@@ -166,7 +181,15 @@ func (c config) run() ([]summary, error) {
 		return nil, errors.New("unexpected requester identity, authentication, audience or scope")
 	}
 
+	var request *admission
+	if c.probePath != "" {
+		request, err = trusted.admit(root)
+		if err != nil {
+			return nil, err
+		}
+	}
 	var results []summary
+	var children []jwt.Token
 	for i, resource := range resources {
 		signed, err := c.assertion(key)
 		if err != nil {
@@ -188,7 +211,17 @@ func (c config) run() ([]summary, error) {
 		if err != nil {
 			return nil, err
 		}
+		children = append(children, child)
 		results = append(results, result)
+	}
+	if request != nil {
+		for i, child := range children {
+			probe, err := request.call(request.id, child, resources[i])
+			if err != nil {
+				return nil, err
+			}
+			results[i].Probe = probe
+		}
 	}
 	return results, nil
 }
