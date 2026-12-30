@@ -112,5 +112,7 @@ func TestCLI(t *testing.T) {
 		checkJSON(t, `""`, "api", "GET", "/echo", "--server", srv.URL+"/other")
 		run(t, true, "config", "set", "p", "--header", "Authorization: other")
 		checkJSON(t, `""`, "api", "GET", "/echo")
+		run(t, true, "config", "set", "p", "--account", "retained", "--server=")
+		checkJSON(t, `{"name":"p","profile":{"account_id":"retained"}}`, "config", "show", "p")
 	})
 }

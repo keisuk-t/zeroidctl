@@ -30,7 +30,7 @@ var configSetCmd = &cobra.Command{
 		if changed(cmd, "server") {
 			server := flagValue(cmd, "server")
 			endpoint := strings.TrimRight(server, "/")
-			if !validEndpoint(endpoint) {
+			if server != "" && !validEndpoint(endpoint) {
 				return fmt.Errorf("invalid --server: expected HTTPS (HTTP allowed on loopback)")
 			}
 			if endpoint != strings.TrimRight(p.Server, "/") {
@@ -172,7 +172,7 @@ var configDeleteCmd = &cobra.Command{
 
 func init() {
 	f := configSetCmd.Flags()
-	f.String("server", "", "ZeroID base URL")
+	f.String("server", "", "ZeroID base URL (use --server= to clear)")
 	f.String("account", "", "account ID")
 	f.String("project", "", "project ID")
 	f.String("user", "", "default caller user ID")
