@@ -71,6 +71,9 @@ var policyCreateCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := requireStrings(body, "name"); err != nil {
+			return err
+		}
 		return actPath("POST", "/credential-policies", body, policyCols)
 	},
 }
@@ -122,7 +125,6 @@ var policyGetCmd = &cobra.Command{
 func init() {
 	policyBodyFlags(policyCreateCmd)
 	policyBodyFlags(policyUpdateCmd)
-	policyCreateCmd.MarkFlagRequired("name")
 	policyUpdateCmd.Flags().Bool("active", false, "set is_active (use --active=false to deactivate)")
 	policyCmd.AddCommand(policyCreateCmd, policyUpdateCmd, policyDeleteCmd, policyListCmd, policyGetCmd)
 	rootCmd.AddCommand(policyCmd)

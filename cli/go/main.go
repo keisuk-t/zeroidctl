@@ -66,8 +66,14 @@ func resolve() (*settings, error) {
 		project: get(flags.project, "ZEROID_PROJECT_ID", func() string { return p.ProjectID }),
 		user:    get(flags.user, "ZEROID_USER_ID", func() string { return p.UserID }),
 	}
-	if p != nil {
+	if p != nil && s.server != "" && s.server == strings.TrimRight(p.Server, "/") {
+		seen := make(map[string]bool)
 		for name, value := range p.Headers {
+			name = http.CanonicalHeaderKey(strings.TrimSpace(name))
+			if seen[name] {
+				return nil, fmt.Errorf("duplicate profile header %q: update it with config set --header", name)
+			}
+			seen[name] = true
 			s.headers = append(s.headers, name+": "+value)
 		}
 	}

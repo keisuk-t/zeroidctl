@@ -124,6 +124,9 @@ var identityCreateCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := requireStrings(body, "external_id", "owner_user_id"); err != nil {
+			return err
+		}
 		return actPath("POST", "/identities", body, identityCols)
 	},
 }
@@ -283,8 +286,6 @@ var userRevokeCmd = &cobra.Command{
 func init() {
 	identityBodyFlags(identityCreateCmd)
 	identityBodyFlags(identityUpdateCmd)
-	identityCreateCmd.MarkFlagRequired("external-id")
-	identityCreateCmd.MarkFlagRequired("owner-user-id")
 	identityUpdateCmd.Flags().String("status", "", "identity status: pending|active|suspended|deactivated")
 	identityAdoptCmd.Flags().String("owner-user-id", "", "human owner to make accountable (required)")
 	identityAdoptCmd.Flags().String("policy", "", "credential policy ID to assign at adoption")

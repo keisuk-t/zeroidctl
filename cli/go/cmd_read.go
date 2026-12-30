@@ -137,6 +137,7 @@ var statusCmd = &cobra.Command{
 			summarize  func(any) string
 		}
 		rows := []map[string]any{}
+		failed := 0
 		for _, p := range []probe{
 			{"health", "/health", func(body any) string { return str(mapOf(body), "status") }},
 			{"ready", "/ready", func(body any) string { return str(mapOf(body), "status") }},
@@ -150,6 +151,7 @@ var statusCmd = &cobra.Command{
 			row := map[string]any{"endpoint": p.path}
 			body, err := fetchNoTenant(p.path, nil)
 			if err != nil {
+				failed++
 				row["result"] = err.Error()
 			} else {
 				row["result"] = "ok " + p.summarize(body)
@@ -157,10 +159,14 @@ var statusCmd = &cobra.Command{
 			}
 			rows = append(rows, row)
 		}
-		if jsonOutput() {
-			return printJSON(rows)
+		cols := []column{col("ENDPOINT", "endpoint"), col("RESULT", "result")}
+		if err := printResult(rows, rows, cols); err != nil {
+			return err
 		}
-		return printTable(rows, []column{col("ENDPOINT", "endpoint"), col("RESULT", "result")})
+		if failed > 0 {
+			return fmt.Errorf("%d status checks failed", failed)
+		}
+		return nil
 	},
 }
 

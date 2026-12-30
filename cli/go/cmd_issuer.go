@@ -91,6 +91,9 @@ var issuerCreateCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := requireStrings(body, "issuer", "kind"); err != nil {
+			return err
+		}
 		if changed(cmd, "disabled") {
 			disabled, _ := cmd.Flags().GetBool("disabled")
 			body["enabled"] = !disabled
@@ -261,7 +264,8 @@ var bindingCreateCmd = &cobra.Command{
 			disabled, _ := cmd.Flags().GetBool("disabled")
 			body["enabled"] = !disabled
 		}
-		if changed(cmd, "with-client") || changed(cmd, "client-id") {
+		withClient, _ := cmd.Flags().GetBool("with-client")
+		if withClient || (!changed(cmd, "with-client") && changed(cmd, "client-id")) {
 			clientID, _ := cmd.Flags().GetString("client-id")
 			if clientID == "" {
 				clientID = body["subject_key"].(string)
@@ -333,8 +337,6 @@ func issuerIDFlagSet(cmd *cobra.Command) {
 func init() {
 	issuerBodyFlags(issuerCreateCmd)
 	issuerBodyFlags(issuerUpdateCmd)
-	issuerCreateCmd.MarkFlagRequired("issuer")
-	issuerCreateCmd.MarkFlagRequired("kind")
 	issuerCreateCmd.Flags().Bool("disabled", false, "create the row disabled (enable later once ownership is proven)")
 	issuerUpdateCmd.Flags().Bool("enabled", false, "enable the row (use --enabled=false to disable)")
 	issuerUpdateCmd.Flags().String("if-updated-at", "", "apply only if updated_at still equals this RFC3339 value")

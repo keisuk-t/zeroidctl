@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"strings"
 	"text/tabwriter"
@@ -21,6 +22,15 @@ func col(name, key string) column {
 
 func colFn(name string, get func(map[string]any) string) column {
 	return column{name: name, get: get}
+}
+
+// flattenRow merges nested fields for display, preserving top-level values.
+func flattenRow(out any, key string) map[string]any {
+	full := mapOf(out)
+	row := make(map[string]any)
+	maps.Copy(row, mapOf(full[key]))
+	maps.Copy(row, full)
+	return row
 }
 
 // str reads a scalar field; objects/arrays render compact.

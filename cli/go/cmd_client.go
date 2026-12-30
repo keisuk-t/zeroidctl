@@ -62,25 +62,9 @@ var clientCreateCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		return printResult(out, []map[string]any{clientRow(out)}, append(clientCols,
+		return printResult(out, []map[string]any{flattenRow(out, "client")}, append(clientCols,
 			col("CLIENT SECRET", "client_secret"), col("NOTE", "note")))
 	},
-}
-
-// clientRow flattens {client:{...}, client_secret, note} for display.
-func clientRow(out any) map[string]any {
-	row := mapOf(out)
-	if row == nil {
-		return map[string]any{}
-	}
-	if client, ok := row["client"].(map[string]any); ok {
-		for key, value := range client {
-			if _, exists := row[key]; !exists {
-				row[key] = value
-			}
-		}
-	}
-	return row
 }
 
 var clientGetCmd = &cobra.Command{
@@ -92,7 +76,7 @@ var clientGetCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		return printResult(body, []map[string]any{clientRow(body)}, clientCols)
+		return printResult(body, []map[string]any{flattenRow(body, "client")}, clientCols)
 	},
 }
 
@@ -114,7 +98,7 @@ var clientRotateSecretCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		return printResult(out, []map[string]any{clientRow(out)}, append(clientCols,
+		return printResult(out, []map[string]any{flattenRow(out, "client")}, append(clientCols,
 			col("CLIENT SECRET", "client_secret")))
 	},
 }

@@ -11,6 +11,7 @@ go -C go build -o /tmp/zeroidctl .
 テナントは `X-Account-ID` / `X-Project-ID` / `X-User-ID` ヘッダで指定します。zeroid の管理 API には組み込み認証がなく、deployer の middleware やネットワーク層で保護されます。deployer 側の認証に必要なヘッダは `-H 'Name: value'` (繰り返し可) で渡してください。
 
 設定は flag > 環境変数 > プロファイルの順で解決します。
+`config set --header` で保存したヘッダは、プロファイルのサーバー URL と接続先が一致する場合だけ送信します（末尾のスラッシュは無視）。`config set` で URL を変更すると保存済みヘッダを削除するため、新しい接続先のヘッダを改めて指定してください。
 
 ```sh
 # プロファイル (~/.config/zeroidctl/config.json、0600)

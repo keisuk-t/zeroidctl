@@ -87,7 +87,7 @@ func (c *requestClient) do(method, path string, query url.Values, body any, out 
 	if out == nil || len(bytes.TrimSpace(data)) == 0 {
 		return nil
 	}
-	if err := json.Unmarshal(data, out); err != nil {
+	if err := decodeJSON(data, out); err != nil {
 		return fmt.Errorf("decoding %s %s response: %w", method, path, err)
 	}
 	return nil

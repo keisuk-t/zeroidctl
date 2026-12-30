@@ -1,8 +1,10 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/url"
 	"os"
 	"strings"
@@ -19,6 +21,29 @@ func dataFlag(cmd *cobra.Command) {
 func dataString(cmd *cobra.Command) string {
 	value, _ := cmd.Flags().GetString("data")
 	return value
+}
+
+// decodeJSON preserves numeric literals and accepts exactly one JSON value.
+func decodeJSON(data []byte, dst any) error {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.UseNumber()
+	if err := dec.Decode(dst); err != nil {
+		return err
+	}
+	if dec.Decode(new(json.RawMessage)) != io.EOF {
+		return fmt.Errorf("unexpected data after JSON value")
+	}
+	return nil
+}
+
+func requireStrings(body map[string]any, keys ...string) error {
+	for _, key := range keys {
+		value, _ := body[key].(string)
+		if strings.TrimSpace(value) == "" {
+			return fmt.Errorf("--%s or JSON field %q must be a non-empty string", strings.ReplaceAll(key, "_", "-"), key)
+		}
+	}
+	return nil
 }
 
 // baseBody parses -d into a map. "@path" reads a file; otherwise the value is
@@ -38,8 +63,11 @@ func baseBody(cmd *cobra.Command) (map[string]any, error) {
 		data = []byte(value)
 	}
 	body := map[string]any{}
-	if err := json.Unmarshal(data, &body); err != nil {
+	if err := decodeJSON(data, &body); err != nil {
 		return nil, fmt.Errorf("--data must be a JSON object: %w", err)
+	}
+	if body == nil {
+		return nil, fmt.Errorf("--data must be a JSON object, got null")
 	}
 	return body, nil
 }
@@ -86,7 +114,7 @@ func putJSON(body map[string]any, cmd *cobra.Command, flag, key string) error {
 	}
 	value, _ := cmd.Flags().GetString(flag)
 	var decoded any
-	if err := json.Unmarshal([]byte(value), &decoded); err != nil {
+	if err := decodeJSON([]byte(value), &decoded); err != nil {
 		return fmt.Errorf("--%s must be valid JSON: %w", flag, err)
 	}
 	body[key] = decoded

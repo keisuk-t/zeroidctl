@@ -85,28 +85,15 @@ var agentRegisterCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
+		if err := requireStrings(body, "name", "external_id", "created_by"); err != nil {
+			return err
+		}
 		out, err := send("POST", "/agents/register", body)
 		if err != nil {
 			return err
 		}
-		return printResult(out, []map[string]any{agentRegisterRow(out)}, registerCols)
+		return printResult(out, []map[string]any{flattenRow(out, "identity")}, registerCols)
 	},
-}
-
-// agentRegisterRow flattens {identity:{...}, api_key} for display.
-func agentRegisterRow(out any) map[string]any {
-	row := mapOf(out)
-	if row == nil {
-		return map[string]any{}
-	}
-	if identity, ok := row["identity"].(map[string]any); ok {
-		for key, value := range identity {
-			if _, exists := row[key]; !exists {
-				row[key] = value
-			}
-		}
-	}
-	return row
 }
 
 var registerCols = []column{
@@ -190,7 +177,7 @@ var agentRotateKeyCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		return printResult(out, []map[string]any{agentRegisterRow(out)}, registerCols)
+		return printResult(out, []map[string]any{flattenRow(out, "identity")}, registerCols)
 	},
 }
 
@@ -206,9 +193,6 @@ var agentDeleteCmd = &cobra.Command{
 func init() {
 	agentBodyFlags(agentRegisterCmd)
 	agentBodyFlags(agentUpdateCmd)
-	agentRegisterCmd.MarkFlagRequired("name")
-	agentRegisterCmd.MarkFlagRequired("external-id")
-	agentRegisterCmd.MarkFlagRequired("created-by")
 	agentUpdateCmd.Flags().String("status", "", "identity status override")
 	identityListFlags(agentListCmd)
 	agentCmd.AddCommand(

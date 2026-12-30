@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"net/http"
 	"sort"
 	"strings"
 
@@ -15,7 +16,7 @@ var configCmd = &cobra.Command{
 
 var configSetCmd = &cobra.Command{
 	Use:   "set <name>",
-	Short: "Create or update a profile (set fields only are overwritten)",
+	Short: "Create or update a profile (changing server clears stored headers)",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		cfg, err := readConfig()
@@ -27,7 +28,11 @@ var configSetCmd = &cobra.Command{
 		}
 		p := cfg.Profiles[args[0]]
 		if changed(cmd, "server") {
-			p.Server = flagValue(cmd, "server")
+			server := flagValue(cmd, "server")
+			if strings.TrimRight(server, "/") != strings.TrimRight(p.Server, "/") {
+				p.Headers = nil
+			}
+			p.Server = server
 		}
 		if changed(cmd, "account") {
 			p.AccountID = flagValue(cmd, "account")
@@ -40,13 +45,19 @@ var configSetCmd = &cobra.Command{
 		}
 		for _, header := range mustStrings(cmd, "header") {
 			name, value, ok := strings.Cut(header, ":")
-			if !ok {
-				return fmt.Errorf("--header expects 'Name: value', got %q", header)
+			name = http.CanonicalHeaderKey(strings.TrimSpace(name))
+			if !ok || name == "" {
+				return fmt.Errorf("--header expects 'Name: value'")
 			}
 			if p.Headers == nil {
 				p.Headers = map[string]string{}
 			}
-			p.Headers[strings.TrimSpace(name)] = strings.TrimSpace(value)
+			for old := range p.Headers {
+				if strings.EqualFold(strings.TrimSpace(old), name) {
+					delete(p.Headers, old)
+				}
+			}
+			p.Headers[name] = strings.TrimSpace(value)
 		}
 		cfg.Profiles[args[0]] = p
 		if cfg.ActiveProfile == "" {
