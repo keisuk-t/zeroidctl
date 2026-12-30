@@ -73,9 +73,12 @@ async function run() {
 
 // The ZeroID SDK uses global fetch. Never forward assertions or MCP headers on redirects.
 const directFetch = globalThis.fetch;
-globalThis.fetch = (input, init) => directFetch(input, {
-  ...init, redirect: "error", signal: init?.signal ?? AbortSignal.timeout(15000),
-});
+globalThis.fetch = (input, init) => {
+  // Keep the deadline active while reading the body, even after SDK timers stop.
+  const deadline = AbortSignal.timeout(15000);
+  const signal = init?.signal ? AbortSignal.any([init.signal, deadline]) : deadline;
+  return directFetch(input, { ...init, redirect: "error", signal });
+};
 
 run().catch(error => {
   // SDK errors may contain server response bodies. Only expose known safe details.
