@@ -162,3 +162,27 @@ func TestConfigRoundTrip(t *testing.T) {
 		t.Errorf("config mode = %o, want 600", info.Mode().Perm())
 	}
 }
+
+func TestWriteConfigThroughSymlink(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "shared.json")
+	link := filepath.Join(dir, "config.json")
+	if err := os.WriteFile(target, []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Base(target), link); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ZEROIDCTL_CONFIG", link)
+	if err := writeConfig(configFile{ActiveProfile: "prod"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Readlink(link); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("ZEROIDCTL_CONFIG", target)
+	cfg, err := readConfig()
+	if err != nil || cfg.ActiveProfile != "prod" {
+		t.Fatalf("target config = %+v, err = %v", cfg, err)
+	}
+}

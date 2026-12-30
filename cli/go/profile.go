@@ -59,6 +59,17 @@ func writeConfig(cfg configFile) error {
 	if err != nil {
 		return err
 	}
+	// Rename must replace the same file readConfig followed, not its symlink.
+	info, err := os.Lstat(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if info != nil && info.Mode()&os.ModeSymlink != 0 {
+		path, err = filepath.EvalSymlinks(path)
+		if err != nil {
+			return err
+		}
+	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
