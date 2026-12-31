@@ -96,7 +96,7 @@ func TestStreamableHTTP(t *testing.T) {
 	for _, method := range []string{"GET", "DELETE"} {
 		t.Run(method, func(t *testing.T) {
 			downstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if r.URL.RequestURI() != "/fixed" || r.Method != method || r.Header.Get("Last-Event-Id") != "cursor" || r.Header.Get("Mcp-Protocol-Version") != "2025-06-18" || r.Header.Get("Authorization") != "Bearer child" || r.Header.Get("X-Forwarded-User") != "" {
+				if r.URL.RequestURI() != "/fixed" || r.Method != method || r.Header.Get("Last-Event-Id") != "cursor" || r.Header.Get("Mcp-Protocol-Version") != "2025-06-18" || r.Header.Get("Authorization") != "Bearer child" || r.Header.Get("X-Forwarded-User") != "" || r.Header.Get("Origin") != "" {
 					t.Error("unexpected request")
 				}
 				w.WriteHeader(202)
@@ -105,6 +105,7 @@ func TestStreamableHTTP(t *testing.T) {
 			req := httptest.NewRequest(method, "/mcp/test?resource=other", nil)
 			req.Header.Set("Authorization", "Bearer parent")
 			req.Header.Set("X-Forwarded-User", "other")
+			req.Header.Set("Origin", "https://gateway.example")
 			req.Header.Set("Last-Event-Id", "cursor")
 			req.Header.Set("Mcp-Protocol-Version", "2025-06-18")
 			recorder := httptest.NewRecorder()

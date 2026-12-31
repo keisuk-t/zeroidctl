@@ -179,7 +179,7 @@ func proxyMCP(w http.ResponseWriter, r *http.Request, resource, bearer string, a
 			p.Out.URL = target
 			p.Out.Host = target.Host
 			headers := make(http.Header)
-			for _, name := range []string{"Accept", "Content-Type", "Mcp-Session-Id", "Mcp-Protocol-Version", "Last-Event-ID", "Origin"} {
+			for _, name := range []string{"Accept", "Content-Type", "Mcp-Session-Id", "Mcp-Protocol-Version", "Last-Event-ID"} {
 				for _, value := range p.Out.Header.Values(name) {
 					headers.Add(name, value)
 				}
