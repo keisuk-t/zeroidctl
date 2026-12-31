@@ -1,0 +1,34 @@
+issuer: https://auth.example.com
+resource: https://gateway.example.com/mcp
+clientId: svc-gateway
+privateKey: /run/secrets/gateway.pem
+# workloadToken: /var/run/zeroid/token
+kubernetes:
+  server: https://kubernetes.default.svc
+  caFile: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+  tokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+bindings:
+  - &team
+    requester: spiffe://zeroid.example/account/project/agent/team-a
+    clientId: team-a
+    accountId: account
+    projectId: project
+    resolvedUserId: user-a
+    route: metrics
+    resource: https://metrics.example.com/mcp
+    credential:
+      type: zeroid
+  - <<: *team
+    route: pods
+    resource: https://kubernetes-mcp.example.com/mcp
+    credential:
+      type: kubernetes
+      namespace: team-a
+      serviceAccount: reader
+      audience: https://kubernetes.default.svc.cluster.local
+  - <<: *team
+    route: dashboards
+    resource: https://grafana.example.com/mcp
+    credential:
+      type: file
+      file: /run/secrets/grafana-token
