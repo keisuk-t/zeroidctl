@@ -131,3 +131,14 @@ func TestSelectCredential(t *testing.T) {
 		t.Fatal("wrong credential")
 	}
 }
+
+func TestOrigin(t *testing.T) {
+	if !sameOrigin("https://Example.com:443/mcp", "https://example.com") || !sameOrigin("http://127.0.0.1/mcp", "http://127.0.0.1:80") {
+		t.Fatal("default port mismatch")
+	}
+	for _, origin := range []string{"null", "https://other.example", "https://example.com:444", "http://example.com", "https://example.com/path", "https://user@example.com"} {
+		if sameOrigin("https://example.com/mcp", origin) {
+			t.Errorf("accepted %s", origin)
+		}
+	}
+}

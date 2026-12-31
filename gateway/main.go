@@ -69,6 +69,19 @@ func main() {
 	}
 }
 
+func sameOrigin(resource, origin string) bool {
+	endpoint, _ := url.Parse(resource)
+	u, err := url.Parse(origin)
+	if err != nil || u.User != nil || u.Path != "" || strings.ContainsAny(origin, "?#") || u.Scheme != endpoint.Scheme {
+		return false
+	}
+	defaultPort := ":443"
+	if u.Scheme == "http" {
+		defaultPort = ":80"
+	}
+	return strings.EqualFold(strings.TrimSuffix(u.Host, defaultPort), strings.TrimSuffix(endpoint.Host, defaultPort))
+}
+
 func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var parent authjwt.Claims
 	resource := g.cfg.resources[r.URL.Path]
@@ -86,8 +99,7 @@ func (g *gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, http.StatusText(code), code)
 	}
 	if origins := r.Header.Values("Origin"); len(origins) > 0 {
-		endpoint, _ := url.Parse(g.cfg.Resource)
-		if len(origins) != 1 || origins[0] != endpoint.Scheme+"://"+endpoint.Host {
+		if len(origins) != 1 || !sameOrigin(g.cfg.Resource, origins[0]) {
 			reject(403)
 			return
 		}
