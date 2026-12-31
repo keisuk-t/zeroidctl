@@ -19,6 +19,8 @@ curl https://gateway.example.com/mcp/metrics \
 - `zeroid` は交換後の JWT、`file` は毎回読み直したファイルの内容、`kubernetes` は TokenRequest で取得した 600 秒の SA token を Bearer にします。[RBAC 例](rbac.yaml) では専用 SA platform/gateway に team-a/reader の TokenRequest 作成だけを付与します。reader 自身の権限は必要な操作に絞り、audience はクラスタの API audience に合わせます。
 - 401 は認証失敗・失効、403 は resource 不一致・許可行なし・複数一致、502 は交換や下流接続などの失敗です。下流の HTTP ステータスはそのまま返します。標準エラーの JSON 監査ログには受信側の sub、client_id、交換の親 JTI、下流 URI、mission_id、act チェーンを記録します。
 
+ファイル経路は Authorization Bearer を受け付ける MCP サーバ向けです。RCA の mcp-grafana の起動例は専用ヘッダ X-Grafana-Service-Account-Token を要求するため、この経路の対象外です。
+
 ## ZeroID
 
 zeroid.yaml の設定例です。gateway の resource は served_resources に登録します。下流には Bearer access token を使うため、第三者向け assertion が発行される exchange_only_resources から下流 URI を除外します。

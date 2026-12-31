@@ -28,7 +28,7 @@ bindings:
       audience: https://kubernetes.default.svc.cluster.local
   - <<: *team
     route: dashboards
-    resource: https://grafana.example.com/mcp
+    resource: https://dashboards.example.com/mcp
     credential:
       type: file
-      file: /run/secrets/grafana-token
+      file: /run/secrets/dashboards-token
