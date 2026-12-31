@@ -110,9 +110,10 @@ func init() {
 	issue.PersistentFlags().String("access-token-alg", "", "access token signing algorithm (e.g. ML-DSA-65)")
 	token.AddCommand(issue)
 
-	credentials := grantCommand("client-credentials", "client_credentials", "client-id", "client-secret", "scope", "audience")
-	credentials.MarkFlagRequired("client-id")
-	credentials.MarkFlagRequired("client-secret")
+	credentials := grantCommand("client-credentials", "client_credentials", "client-id", "client-secret", "client-assertion", "scope", "audience")
+	credentials.MarkFlagsOneRequired("client-secret", "client-assertion")
+	credentials.MarkFlagsMutuallyExclusive("client-secret", "client-assertion")
+	credentials.Flags().Lookup("client-assertion").Usage = "signed JWT for federated client authentication"
 	bearer := grantCommand("jwt-bearer", "urn:ietf:params:oauth:grant-type:jwt-bearer", "assertion", "scope")
 	bearer.MarkFlagRequired("assertion")
 	key := grantCommand("api-key", "api_key", "api-key", "scope")
@@ -165,6 +166,13 @@ func grantCommand(name, grant string, names ...string) *cobra.Command {
 		c, err := newTokenClient(cmd)
 		if err != nil {
 			return err
+		}
+		if grant == "client_credentials" {
+			if form.Has("client_assertion") {
+				form.Set("client_assertion_type", "urn:ietf:params:oauth:client-assertion-type:jwt-bearer")
+			} else if !form.Has("client_id") {
+				return errUsage("--client-secret requires --client-id")
+			}
 		}
 		if grant == "authorization_code" {
 			if err := authorize(cmd, c.server, form); err != nil {

@@ -215,6 +215,14 @@ func testTokenForms(t *testing.T, run func(*testing.T, bool, ...string) string) 
 			},
 		},
 		{
+			args: []string{"client-credentials", "--client-assertion", "jwt"},
+			form: url.Values{
+				"grant_type":            {"client_credentials"},
+				"client_assertion":      {"jwt"},
+				"client_assertion_type": {"urn:ietf:params:oauth:client-assertion-type:jwt-bearer"},
+			},
+		},
+		{
 			args: []string{
 				"jwt-bearer",
 				"--assertion", "a.b.c",
