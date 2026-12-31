@@ -120,7 +120,7 @@ func init() {
 	key.MarkFlagRequired("api-key")
 	exchange := grantCommand("exchange", "urn:ietf:params:oauth:grant-type:token-exchange", "subject-token", "subject-token-type", "actor-token", "actor-token-type", "scope", "audience")
 	exchange.MarkFlagRequired("subject-token")
-	refresh := grantCommand("refresh", "refresh_token", "refresh-token", "client-id", "scope")
+	refresh := grantCommand("refresh", "refresh_token", "refresh-token", "client-id", "client-secret", "scope")
 	refresh.MarkFlagRequired("refresh-token")
 	issue.AddCommand(credentials, bearer, key, exchange, refresh, cibaCommand(), authCodeCommand())
 

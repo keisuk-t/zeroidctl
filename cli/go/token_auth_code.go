@@ -15,7 +15,7 @@ import (
 )
 
 func authCodeCommand() *cobra.Command {
-	cmd := grantCommand("auth-code", "authorization_code", "client-id", "code", "code-verifier", "redirect-uri", "scope")
+	cmd := grantCommand("auth-code", "authorization_code", "client-id", "client-secret", "code", "code-verifier", "redirect-uri", "scope")
 	cmd.MarkFlagRequired("client-id")
 	cmd.Flags().String("listen", "", "receive a code on 127.0.0.1:PORT (default path /callback)")
 	cmd.MarkFlagsMutuallyExclusive("listen", "code")

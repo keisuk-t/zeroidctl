@@ -269,6 +269,10 @@ func testTokenForms(t *testing.T, run func(*testing.T, bool, ...string) string) 
 			},
 		},
 		{
+			args: []string{"refresh", "--refresh-token", "rt", "--client-id", "c", "--client-secret", "s"},
+			form: url.Values{"grant_type": {"refresh_token"}, "refresh_token": {"rt"}, "client_id": {"c"}, "client_secret": {"s"}},
+		},
+		{
 			args: []string{
 				"refresh",
 				"--refresh-token", "rt",
@@ -285,13 +289,13 @@ func testTokenForms(t *testing.T, run func(*testing.T, bool, ...string) string) 
 		{
 			args: []string{
 				"auth-code",
-				"--code", "x",
+				"--code", "x", "--client-secret", "s",
 				"--code-verifier", "v",
 				"--client-id", "c",
 				"--redirect-uri", "https://app/cb",
 			},
 			form: url.Values{
-				"grant_type":    {"authorization_code"},
+				"grant_type": {"authorization_code"}, "client_secret": {"s"},
 				"code":          {"x"},
 				"code_verifier": {"v"},
 				"client_id":     {"c"},
