@@ -62,7 +62,11 @@ func runCIBA(cmd *cobra.Command, c *tokenClient, form url.Values) error {
 		ctx, stop = context.WithTimeout(ctx, expires)
 		defer stop()
 	}
-	interval = max(interval, cibaDuration(response, "interval"))
+	minimum := cibaDuration(response, "interval")
+	if minimum <= 0 {
+		minimum = 5 * time.Second
+	}
+	interval = max(interval, minimum)
 	poll := query(cmd, "client-id", "client_id", "client-secret", "client_secret")
 	poll.Set("grant_type", cibaGrant)
 	poll.Set("auth_req_id", id)

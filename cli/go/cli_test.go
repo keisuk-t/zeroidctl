@@ -158,7 +158,11 @@ func testTokenForms(t *testing.T, run func(*testing.T, bool, ...string) string) 
 		requests <- request{r.URL.Path, r.PostForm, r.Header.Get("DPoP")}
 		switch r.URL.Path {
 		case "/oauth2/bc-authorize":
-			fmt.Fprint(w, `{"auth_req_id":"handle","expires_in":60}`)
+			if r.PostForm.Has("client_secret") {
+				fmt.Fprint(w, `{"auth_req_id":"handle","expires_in":60,"interval":1}`)
+			} else {
+				fmt.Fprint(w, `{"auth_req_id":"handle","expires_in":60}`)
+			}
 		case "/oauth2/token/revoke":
 			w.WriteHeader(204)
 		case "/oauth2/token/introspect":
@@ -333,7 +337,7 @@ func testTokenForms(t *testing.T, run func(*testing.T, bool, ...string) string) 
 		t.Fatal(err)
 	}
 	details := `[{"type":"read"}]`
-	out := invoke(true, "issue", "ciba", "--client-id", "c", "--client-secret", "secret", "--login-hint", "me", "--binding-message", "ok", "--scope", "read", "--authorization-details", details, "--interval", "1ms", "--timeout", "2s", "--dpop-key", path, "--resource", "https://a")
+	out := invoke(true, "issue", "ciba", "--client-id", "c", "--client-secret", "secret", "--login-hint", "me", "--binding-message", "ok", "--scope", "read", "--authorization-details", details, "--interval", "1ms", "--timeout", "5s", "--dpop-key", path, "--resource", "https://a")
 	if !strings.Contains(out, "issued") || strings.Contains(out, "extra") {
 		t.Fatal(out)
 	}
@@ -355,7 +359,7 @@ func testTokenForms(t *testing.T, run func(*testing.T, bool, ...string) string) 
 		}
 		previous = str(claims, "jti")
 	}
-	out = invoke(false, "issue", "ciba", "--client-id", "c", "--login-hint", "me", "--interval", "1s", "--timeout", "100ms")
+	out = invoke(false, "issue", "ciba", "--client-id", "c", "--login-hint", "me", "--interval", "1ms", "--timeout", "100ms")
 	if !strings.Contains(out, "deadline exceeded") {
 		t.Fatal(out)
 	}
