@@ -78,11 +78,12 @@ func (c *tokenClient) post(ctx context.Context, path string, form url.Values) (m
 		_ = json.Unmarshal(data, failure)
 		return nil, failure
 	}
-	if len(data) == 0 && path == tokenPath+"/revoke" {
-		return map[string]any{"revoked": true}, nil
-	}
 	var out map[string]any
 	if err := decodeJSON(data, &out); err != nil || out == nil {
+		// RFC 7009 clients ignore the response body on successful revocation.
+		if path == tokenPath+"/revoke" {
+			return map[string]any{"revoked": true}, nil
+		}
 		return nil, fmt.Errorf("invalid JSON response from %s", path)
 	}
 	return out, nil

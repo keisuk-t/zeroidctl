@@ -164,7 +164,11 @@ func testTokenForms(t *testing.T, run func(*testing.T, bool, ...string) string) 
 				fmt.Fprint(w, `{"auth_req_id":"handle","expires_in":60}`)
 			}
 		case "/oauth2/token/revoke":
-			w.WriteHeader(204)
+			if r.PostForm.Has("token_type_hint") {
+				w.WriteHeader(204)
+			} else {
+				fmt.Fprint(w, "OK")
+			}
 		case "/oauth2/token/introspect":
 			fmt.Fprint(w, `{"active":false}`)
 		default:
@@ -317,6 +321,10 @@ func testTokenForms(t *testing.T, run func(*testing.T, bool, ...string) string) 
 		t.Fatal(out)
 	}
 	expect("/oauth2/token/introspect", url.Values{"token": {"a+b"}})
+	if out := invoke(true, "revoke", "at"); !strings.Contains(out, "true") {
+		t.Fatal(out)
+	}
+	expect("/oauth2/token/revoke", url.Values{"token": {"at"}})
 	invoke(true, "revoke", "rt", "--token-type-hint", "refresh_token")
 	expect("/oauth2/token/revoke", url.Values{"token": {"rt"}, "token_type_hint": {"refresh_token"}})
 	if out := invoke(true, "issue", "ciba", "--client-id", "c", "--group-hint", "ops", "--no-wait"); out != "handle\n" {
