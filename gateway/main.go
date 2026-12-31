@@ -55,7 +55,9 @@ func run() error {
 		return err
 	}
 	defer g.verifier.Close()
-	server := http.Server{Addr: *listen, Handler: g, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: time.Minute}
+	server := http.Server{Addr: *listen, Handler: g,
+		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: time.Minute, IdleTimeout: time.Minute,
+	}
 	return server.ListenAndServe()
 }
 
